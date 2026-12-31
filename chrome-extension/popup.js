@@ -151,33 +151,6 @@ function setNotice(message) {
   elements.notice.textContent = message || '';
 }
 
-function getActiveHost() {
-  try {
-    return normalizeHostName(new URL(getActiveUrl()).host);
-  } catch (error) {
-    return '';
-  }
-}
-
-function setStatus() {
-  const host = getActiveHost();
-  const pageType = currentPageState?.pageType || '';
-  const pageStateText = pageType === 'vps'
-    ? 'VPS 页面'
-    : pageType === 'external'
-      ? 'TBA 页面'
-      : host;
-  elements.pageStatus.textContent = pageStateText
-    ? `${mappings.length} 条已保存 · ${pageStateText}`
-    : `${mappings.length} 条已保存`;
-  const statusClass = pageType === 'external'
-    ? 'external'
-    : isVpsHost(host)
-      ? 'logged'
-      : 'ready';
-  elements.pageStatus.className = `page-status ${statusClass}`;
-}
-
 function findMappingForCurrentPage() {
   const matchedId = currentPageState?.matchedMappingId || '';
   if (matchedId) {
@@ -299,13 +272,16 @@ function maskPassword(password) {
 }
 
 function renderManualForm() {
-  elements.manualForm.hidden = !manualOpen;
-  elements.toggleManualButton.hidden = manualOpen;
-  if (!manualOpen) {
-    elements.manualUrl.value = '';
-    elements.manualNumber.value = '';
-    elements.manualPassword.value = '';
+  const { manualForm, toggleManualButton } = elements;
+  const label = manualOpen ? '取消新增' : '新增';
+  if (!manualOpen && manualForm.contains(document.activeElement)) {
+    toggleManualButton.focus({ preventScroll: true });
   }
+  manualForm.inert = !manualOpen;
+  toggleManualButton.setAttribute('aria-expanded', String(manualOpen));
+  toggleManualButton.setAttribute('aria-label', label);
+  toggleManualButton.title = label;
+  if (!manualOpen) manualForm.reset();
 }
 
 function getSavedItemMarkup(item, displayState, selected) {
@@ -380,7 +356,7 @@ function getUnsavedItemMarkup(item, selected) {
       <div class="password-row">
         <span class="field-label">密码</span>
         <input class="inline-input password-input" type="password" value="${escapeHtml(passwordDraft)}" placeholder="输入密码" data-id="${escapeHtml(item.id)}" />
-        <button class="save-inline success" type="button" data-action="save-password" data-id="${escapeHtml(item.id)}" ${passwordChanged ? '' : 'hidden'}>保存</button>
+        <button class="save-inline save-check" type="button" title="保存" aria-label="保存" data-action="save-password" data-id="${escapeHtml(item.id)}" ${passwordChanged ? '' : 'hidden'}>✓</button>
       </div>
     </article>
   `;
@@ -486,7 +462,7 @@ function renderConfirm() {
 }
 
 function render(options = {}) {
-  setStatus();
+  elements.savedCount.textContent = `已保存${mappings.length}项`;
   renderManualForm();
   renderList(options);
   renderConfirm();
@@ -834,14 +810,10 @@ function bindEvents() {
   });
 
   elements.toggleManualButton.addEventListener('click', () => {
-    manualOpen = true;
+    manualOpen = !manualOpen;
+    setNotice('');
     renderManualForm();
-    elements.manualUrl.focus();
-  });
-
-  elements.cancelManualButton.addEventListener('click', () => {
-    manualOpen = false;
-    renderManualForm();
+    if (manualOpen) elements.manualUrl.focus({ preventScroll: true });
   });
 
   elements.manualForm.addEventListener('submit', async (event) => {
@@ -1042,7 +1014,7 @@ function bindEvents() {
 }
 
 function collectElements() {
-  elements.pageStatus = $('#pageStatus');
+  elements.savedCount = $('#savedCount');
   elements.refreshButton = $('#refreshButton');
   elements.notice = $('#notice');
   elements.currentSection = $('#currentSection');
@@ -1057,7 +1029,6 @@ function collectElements() {
   elements.manualUrl = $('#manualUrl');
   elements.manualNumber = $('#manualNumber');
   elements.manualPassword = $('#manualPassword');
-  elements.cancelManualButton = $('#cancelManualButton');
   elements.list = $('#list');
   elements.confirmOverlay = $('#confirmOverlay');
   elements.confirmMeta = $('#confirmMeta');

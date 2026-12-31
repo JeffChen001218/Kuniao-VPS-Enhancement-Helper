@@ -3,16 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>VPS 增强助手</title>
+    <title>酷鸟云VPS密码管理</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
     <main class="shell">
       <header class="topbar">
-        <div class="title-block">
-          <h1>VPS 登录信息</h1>
-          <p id="pageStatus" class="page-status">连接中</p>
-        </div>
+        <h1>酷鸟云VPS密码管理</h1>
         <button id="refreshButton" class="icon-button" type="button" title="刷新" aria-label="刷新">↻</button>
       </header>
 
@@ -22,28 +19,35 @@
 
       <section class="section">
         <div class="section-header">
-          <h2>已保存</h2>
+          <h2 id="savedCount">已保存0项</h2>
           <div class="toolbar">
             <select id="sortSelect" class="select" aria-label="排序方式">
-              <option value="createdAt">按添加时间</option>
-              <option value="number">按 VPS 编号</option>
+              <option value="createdAt">按添加时间排序</option>
+              <option value="number">按VPS编号排序</option>
             </select>
             <button id="importButton" class="ghost-button" type="button">导入</button>
             <button id="exportButton" class="ghost-button" type="button">导出</button>
-            <button id="toggleManualButton" class="ghost-button" type="button">新增</button>
+            <button id="toggleManualButton" class="ghost-button manual-toggle" type="button"
+                    aria-controls="manualForm" aria-expanded="false" title="新增" aria-label="新增">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M10 3.5v13M3.5 10h13" />
+              </svg>
+            </button>
             <input id="importFile" type="file" accept="application/json,.json" hidden />
           </div>
         </div>
-        <input id="searchInput" class="input search-input" type="text" placeholder="搜索编号、链接" autocomplete="off" />
-        <form id="manualForm" class="manual-form" hidden>
-          <input id="manualUrl" class="input" type="text" placeholder="链接 URL" autocomplete="off" />
-          <input id="manualNumber" class="input" type="text" placeholder="编号" autocomplete="off" />
-          <input id="manualPassword" class="input" type="password" placeholder="密码" autocomplete="off" />
-          <div class="form-actions">
-            <button class="primary-button" type="submit">保存</button>
-            <button id="cancelManualButton" class="muted-button" type="button">取消</button>
+        <form id="manualForm" class="manual-form" inert>
+          <div class="manual-clip">
+            <div class="manual-fields">
+              <input id="manualUrl" class="input" type="text" placeholder="链接 URL" autocomplete="off" />
+              <input id="manualNumber" class="input" type="text" placeholder="编号" autocomplete="off" />
+              <input id="manualPassword" class="input" type="password" placeholder="密码" autocomplete="off" />
+              <button class="save-check" type="submit" title="保存" aria-label="保存">✓</button>
+            </div>
           </div>
         </form>
+        <input id="searchInput" class="input search-input" type="text" placeholder="搜索编号、链接" autocomplete="off" />
         <div id="list" class="list"></div>
       </section>
     </main>

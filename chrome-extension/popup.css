@@ -28,6 +28,8 @@ button {
 }
 
 .shell {
+  --toggle-size: 30px;
+  --tab-pad: 5px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -39,14 +41,11 @@ button {
 
 .topbar {
   display: flex;
+  min-height: 34px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex: 0 0 auto;
-}
-
-.title-block {
-  min-width: 0;
 }
 
 h1,
@@ -56,7 +55,7 @@ p {
 }
 
 h1 {
-  font-size: 17px;
+  font-size: 15.9375px;
   line-height: 1.25;
   font-weight: 750;
   color: #111827;
@@ -69,34 +68,10 @@ h2 {
   color: #1f2937;
 }
 
-.page-status {
-  margin-top: 4px;
-  font-size: 12px;
-  line-height: 1.35;
-  color: #5f6f86;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 290px;
-}
-
-.page-status.connected {
-  color: #047857;
-}
-
-.page-status.login,
-.page-status.logged {
-  color: #a16207;
-}
-
-.page-status.external {
-  color: #1d4ed8;
-}
-
 .icon-button,
 .ghost-button,
 .muted-button,
-.primary-button,
+.save-check,
 .danger-button,
 .chip-button {
   border: 0;
@@ -105,13 +80,10 @@ h2 {
 }
 
 .icon-button {
-  flex: 0 0 34px;
-  width: 34px;
-  height: 34px;
   border-radius: 8px;
   background: #e8edf5;
   color: #24324a;
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1;
 }
 
@@ -122,7 +94,7 @@ h2 {
 .icon-button:active,
 .ghost-button:active,
 .muted-button:active,
-.primary-button:active,
+.save-check:active,
 .danger-button:active,
 .chip-button:active {
   transform: translateY(1px);
@@ -145,31 +117,59 @@ h2 {
 }
 
 .section:last-child {
+  --motion: 220ms ease-in-out;
+  --manual-dim: 0.22;
+  --header-gap: 8px;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  overflow: hidden;
+  isolation: isolate;
+}
+
+/* 只压暗新增卡片之外的内容，不拦截原有鼠标交互。 */
+.section:last-child::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: rgb(15 23 42 / var(--manual-dim));
+  opacity: 0;
+  transition: opacity var(--motion);
+}
+
+.section:last-child:has(> .manual-form:not([inert]))::before {
+  opacity: 1;
 }
 
 .section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
+  gap: 5px;
+  margin-bottom: var(--header-gap);
+}
+
+#savedCount,
+.ghost-button {
+  font-weight: 400;
+  line-height: normal;
+}
+
+#savedCount {
+  font-size: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .toolbar {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
+  display: contents;
 }
 
 .select {
   min-height: 30px;
-  max-width: 128px;
-  padding: 0 30px 0 10px;
+  width: 124px;
+  padding: 0 6px 0 9px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   outline: none;
@@ -184,20 +184,65 @@ h2 {
 }
 
 .ghost-button {
-  min-height: 30px;
+  min-height: var(--toggle-size);
   padding: 0 11px;
   border-radius: 8px;
   background: #eaf2ff;
   color: #1d4ed8;
   font-size: 12px;
-  font-weight: 700;
 }
 
 .ghost-button:hover {
   background: #dbeafe;
 }
 
-.manual-form,
+.icon-button,
+.manual-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--toggle-size);
+  height: var(--toggle-size);
+  margin-inline: var(--tab-pad);
+  padding: 0;
+}
+
+.manual-toggle {
+  position: relative;
+  z-index: 3;
+  margin-inline-start: 0;
+  color: #248052;
+  background-color: #def4e7;
+  transition: color var(--motion), background-color var(--motion);
+}
+
+.manual-toggle:hover {
+  background-color: #cfefdc;
+}
+
+.manual-toggle svg {
+  transition: transform var(--motion);
+}
+
+.manual-toggle[aria-expanded="true"] {
+  color: #bc4b52;
+  background-color: transparent;
+}
+
+.manual-toggle[aria-expanded="true"]:hover {
+  background-color: #fff1f1;
+}
+
+.manual-toggle[aria-expanded="true"] svg {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section:last-child {
+    --motion: 0s;
+  }
+}
+
 .current-card,
 .item {
   border: 1px solid #dbe3ef;
@@ -207,18 +252,67 @@ h2 {
 }
 
 .manual-form {
+  --tab-width: calc(var(--toggle-size) + 2 * var(--tab-pad));
+  position: relative;
+  z-index: 2;
+  flex: none;
   display: grid;
+  grid-template-rows: 0fr;
+  border-radius: 10px 0 10px 10px;
+  background: white;
+  filter: drop-shadow(0 5px 12px rgba(15, 23, 42, 0.18));
+  opacity: 0;
+  transition: grid-template-rows var(--motion), margin-bottom var(--motion), opacity var(--motion);
+}
+
+.manual-form:not([inert]) {
+  grid-template-rows: 1fr;
+  margin-bottom: 12px;
+  opacity: 1;
+}
+
+/* 白底向右上方延伸至关闭按钮，阴影沿整个轮廓绘制。 */
+.manual-form::before,
+.manual-form::after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  pointer-events: none;
+}
+
+.manual-form::before {
+  right: 0;
+  width: var(--tab-width);
+  height: calc(var(--toggle-size) + var(--header-gap) + var(--tab-pad));
+  background: white;
+  border-radius: 10px 10px 0 0;
+}
+
+.manual-form::after {
+  right: var(--tab-width);
+  width: 8px;
+  height: 8px;
+  background: radial-gradient(circle at top left, transparent 7.5px, white 8px);
+}
+
+.manual-clip {
+  min-height: 0;
+  overflow: clip;
+}
+
+.manual-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 34px;
   gap: 8px;
-  margin-bottom: 10px;
   padding: 10px;
+}
+
+#manualUrl {
+  grid-column: 1 / -1;
 }
 
 .search-input {
   margin-bottom: 10px;
-}
-
-.manual-form[hidden] {
-  display: none;
 }
 
 .current-card {
@@ -265,19 +359,16 @@ h2 {
   box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.13);
 }
 
-.form-actions,
 .item-actions,
 .confirm-actions {
   display: flex;
   gap: 8px;
 }
 
-.form-actions,
 .confirm-actions {
   justify-content: flex-end;
 }
 
-.primary-button,
 .muted-button,
 .danger-button,
 .chip-button {
@@ -288,17 +379,7 @@ h2 {
   font-weight: 700;
 }
 
-.primary-button {
-  background: #0f766e;
-  color: #fff;
-  box-shadow: 0 8px 16px rgba(15, 118, 110, 0.16);
-}
-
-.primary-button:hover {
-  background: #0d9488;
-}
-
-.primary-button:disabled,
+.save-check:disabled,
 .muted-button:disabled,
 .danger-button:disabled,
 .chip-button:disabled {
@@ -539,6 +620,22 @@ h2 {
 .save-inline.success {
   background: #ccfbf1;
   color: #0f766e;
+}
+
+.save-check {
+  width: 34px;
+  padding: 0;
+  border-radius: 8px;
+  background: #e0f3ef;
+  color: #2b756b;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.save-check:hover {
+  background: #ccebe5;
+  color: #21675e;
 }
 
 .save-inline[hidden] {
