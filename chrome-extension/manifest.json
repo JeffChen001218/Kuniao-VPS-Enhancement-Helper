@@ -24,10 +24,22 @@
     {
       "matches": [
         "*://home.kuniaovps.com/*",
+        "*://home.geliyun.com/*"
+      ],
+      "js": ["remote-entry.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://home.kuniaovps.com/*",
         "*://home.geliyun.com/*",
         "*://ntba.gte666.com/*"
       ],
       "js": [
+        "config.js",
+        "mappings.js",
+        "remote-fallback.js",
         "content.js"
       ],
       "run_at": "document_idle",

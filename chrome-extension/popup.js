@@ -1,9 +1,5 @@
 'use strict';
 
-const STORAGE_KEY = 'vps-auto-login-mappings';
-const BACKGROUND_TARGET = 'kuniao-vps-background';
-const CONTENT_TARGET = 'kuniao-vps-content';
-const VPS_HOSTS = ['home.kuniaovps.com', 'home.geliyun.com'];
 const TEMP_MAPPING_ID = '__extension-current-unsaved__';
 const SORT_MODE_STORAGE_KEY = 'vps-auto-login-popup-sort-mode';
 const elements = {};
@@ -67,165 +63,8 @@ function getDeleteShortcutLabel() {
   return shortcutPlatform === 'mac' ? '⌘Command+⌫' : 'Ctrl+Backspace';
 }
 
-function normalizeHostName(host) {
-  return String(host || '').split(':')[0];
-}
-
-function isVpsHost(host) {
-  return VPS_HOSTS.includes(normalizeHostName(host));
-}
-
 function getActiveUrl() {
   return activeTab?.url || '';
-}
-
-function isRemoteTimestampParam(key) {
-  return /remote\s*timestamp/i.test(String(key || '').replace(/[_-]/g, ''));
-}
-
-function isIpAddressParam(key) {
-  return /^ipaddress$/i.test(String(key || '').replace(/[_-]/g, ''));
-}
-
-function getSearchParamEntry(url, matcher) {
-  const key = Array.from(url.searchParams.keys()).find((candidate) => matcher(candidate));
-  return {
-    key: key || '',
-    value: key ? String(url.searchParams.get(key) || '') : '',
-  };
-}
-
-function buildNormalizedUrl(input, { preserveConnectionParams = false } = {}) {
-  const raw = String(input || '').trim();
-  if (!raw) {
-    return '';
-  }
-
-  try {
-    const url = new URL(raw);
-    const typeEntry = getSearchParamEntry(url, (key) => String(key || '').toLowerCase() === 'type');
-    const keyEntry = getSearchParamEntry(url, (key) => String(key || '').toLowerCase() === 'key');
-    const ipAddressEntry = getSearchParamEntry(url, isIpAddressParam);
-    const remoteTimestampEntry = getSearchParamEntry(url, isRemoteTimestampParam);
-
-    if (isVpsHost(url.host)) {
-      url.protocol = 'https:';
-    }
-
-    url.pathname = url.pathname.replace(/\/{2,}/g, '/');
-    if (url.pathname.length > 1) {
-      url.pathname = url.pathname.replace(/\/+$/, '');
-    }
-
-    url.hash = '';
-    url.search = '';
-    if (typeEntry.key) {
-      url.searchParams.set(typeEntry.key, typeEntry.value);
-    }
-    if (keyEntry.key) {
-      url.searchParams.set(keyEntry.key, keyEntry.value);
-    }
-
-    if (preserveConnectionParams) {
-      if (ipAddressEntry.value) {
-        url.searchParams.set(ipAddressEntry.key || 'ipAddress', ipAddressEntry.value);
-      }
-      if (remoteTimestampEntry.value) {
-        url.searchParams.set(remoteTimestampEntry.key || 'remoteTimeStamp', remoteTimestampEntry.value);
-      }
-    }
-
-    return url.toString();
-  } catch (error) {
-    return raw;
-  }
-}
-
-function normalizeUrl(input) {
-  return buildNormalizedUrl(input);
-}
-
-function normalizeSuccessUrl(input) {
-  const normalized = buildNormalizedUrl(input, {
-    preserveConnectionParams: true,
-  });
-  if (!normalized) {
-    return '';
-  }
-
-  try {
-    const url = new URL(normalized);
-    const ipAddressEntry = getSearchParamEntry(url, isIpAddressParam);
-    const remoteTimestampEntry = getSearchParamEntry(url, isRemoteTimestampParam);
-    return ipAddressEntry.value || remoteTimestampEntry.value ? url.toString() : '';
-  } catch (error) {
-    return '';
-  }
-}
-
-function getMappingMatchKey(input) {
-  try {
-    const url = new URL(normalizeUrl(input));
-    if (isVpsHost(url.host)) {
-      url.host = 'supported-vps-host.invalid';
-    }
-
-    return url.toString();
-  } catch (error) {
-    return normalizeUrl(input);
-  }
-}
-
-function createMappingId() {
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
-
-function normalizeMappings(value) {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  const seenUrls = new Set();
-  return value
-    .map((item) => {
-      const normalizedUrl = normalizeUrl(item?.url || '');
-      const normalizedSuccessUrl = normalizeSuccessUrl(item?.successUrl || '');
-      return {
-        id: String(item?.id || createMappingId()),
-        number: item?.number == null ? '' : String(item.number),
-        url: normalizedUrl,
-        successUrl: normalizedSuccessUrl &&
-          getMappingMatchKey(normalizedSuccessUrl) === getMappingMatchKey(normalizedUrl)
-          ? normalizedSuccessUrl
-          : '',
-        password: String(item?.password || ''),
-      };
-    })
-    .filter((item) => {
-      if (!item.url || !item.password || seenUrls.has(item.url)) {
-        return false;
-      }
-
-      seenUrls.add(item.url);
-      return true;
-    });
-}
-
-function storageGet(defaults) {
-  return new Promise((resolve) => {
-    chrome.storage.local.get(defaults, (result) => {
-      const error = chrome.runtime.lastError;
-      resolve(error ? defaults : (result || defaults));
-    });
-  });
-}
-
-function storageSet(values) {
-  return new Promise((resolve) => {
-    chrome.storage.local.set(values, () => {
-      resolve(!chrome.runtime.lastError);
-    });
-  });
 }
 
 function queryActiveTab() {
@@ -235,22 +74,6 @@ function queryActiveTab() {
       currentWindow: true,
     }, (tabs) => {
       resolve(chrome.runtime.lastError ? null : (tabs?.[0] || null));
-    });
-  });
-}
-
-function sendRuntimeMessage(message) {
-  return new Promise((resolve, reject) => {
-    chrome.runtime.sendMessage(message, (response) => {
-      const error = chrome.runtime.lastError;
-      if (error) {
-        reject(new Error(error.message));
-        return;
-      }
-
-      resolve(response || {
-        ok: true,
-      });
     });
   });
 }
@@ -807,16 +630,7 @@ async function importMappingsFromFile(file) {
 }
 
 async function openNewTab(url) {
-  const response = await sendRuntimeMessage({
-    target: BACKGROUND_TARGET,
-    type: 'open-tab',
-    url,
-    active: true,
-  });
-
-  if (!response || response.ok === false) {
-    throw new Error(response?.error || '新 Tab 打开失败');
-  }
+  await chrome.tabs.create({ url, active: true });
 }
 
 async function jumpCurrentTab(url) {
@@ -831,14 +645,10 @@ async function jumpCurrentTab(url) {
   });
 }
 
-function getNavigationTargetUrl(item) {
-  return getPreferredMappingUrl(item);
-}
-
 async function activateSelectedItem({ openInNewTab = false } = {}) {
   const { items } = getSortedItems();
   const selectedItem = getSelectedItem(items);
-  const url = getNavigationTargetUrl(selectedItem);
+  const url = getPreferredMappingUrl(selectedItem);
   if (!selectedItem || !url) {
     return;
   }
@@ -1199,10 +1009,10 @@ function bindEvents() {
       } else if (action === 'save-password') {
         await updatePassword(id, target);
       } else if (action === 'jump') {
-        await jumpCurrentTab(getNavigationTargetUrl(item));
+        await jumpCurrentTab(getPreferredMappingUrl(item));
         window.close();
       } else if (action === 'open-tab') {
-        await openNewTab(getNavigationTargetUrl(item));
+        await openNewTab(getPreferredMappingUrl(item));
         window.close();
       } else if (action === 'delete') {
         requestDeleteForItem(id);
